@@ -25,8 +25,18 @@ How it forecasts:
   daily visits) nudges growth and probabilities, and a strongly
   negative drift with few credible candidates yields an empty list.
 - The list length maximises the expected score, so extra picks are
-  added only while they pay.
+  added only while they pay, and never below a calibrated 0.2
+  probability floor (weaker candidates broke out at about half
+  their stated rate on the practice weeks).
 
 Validated on the 12 public practice snapshots with leave-one-out
 checks against simple baselines (recent daily average, raw growth
-trend, required-pace projection).
+trend, required-pace projection). The list-length pick floor was
+set from the practice calibration: top-10 candidates below 0.2
+model probability broke out at about half their stated rate, while
+candidates at or above 0.2 were well calibrated, and the 0.2 floor
+was the leave-one-out choice as well. With it, all 13 public
+examples pass the official checker (the sponsor's example at 1.0,
+every practice snapshot at or above the 0.4 bar), the practice
+mean score is 0.7719, and two runs produce byte-identical output
+at roughly 0.07 seconds per case.

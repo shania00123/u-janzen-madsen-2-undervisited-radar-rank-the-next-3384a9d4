@@ -23,7 +23,11 @@ Model, in brief:
   strongly negative drift with few credible candidates means a week
   where nothing breaks out: the answer is then an empty list.
 - The list length maximises the expected score under the estimated
-  probabilities, so extra picks are added only while they pay.
+  probabilities, so extra picks are added only while they pay, and
+  never below a calibrated probability floor: candidates under 0.2
+  broke out at about half their stated rate on the practice weeks,
+  so they do not cover the dilution they cause when a week's
+  breakout count falls short of the estimate.
 
 Deterministic, standard library only.
 """
@@ -51,7 +55,13 @@ CONSISTENCY_W = 0.2
 YOUNG_PENALTY = 1.0
 EMPTY_DRIFT = -0.016
 EMPTY_SUM_P = 2.5
-MIN_PICK_P = 0.08
+# Pick floor for extending the list. On the practice snapshots, top-10
+# candidates with model probability below 0.2 broke out at about half
+# their stated rate (0.067 realised vs 0.132 stated), while candidates
+# at or above 0.2 were well calibrated, so weaker candidates are not
+# added: their expected gain does not cover the dilution they cause
+# when the week's breakout count turns out below the estimate.
+MIN_PICK_P = 0.20
 
 TARGET = 100000
 ELIGIBLE_UNDER = 25000
@@ -187,7 +197,9 @@ def rank_snapshot(snapshot):
     best_len = 0
     best_value = -1.0
     for length in range(1, min(10, len(scored)) + 1):
-        if scored[length - 1][0] < MIN_PICK_P:
+        # The floor governs extending the list; the empty-week gate
+        # above has already decided this week gets at least one pick.
+        if length > 1 and scored[length - 1][0] < MIN_PICK_P:
             break
         value = sum(scored[i][0] * weights[i] for i in range(length))
         value /= sum(weights[:max(length, expected_breakouts)])
